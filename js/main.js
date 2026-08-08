@@ -1,465 +1,183 @@
 const WHATSAPP_NUMBER = "5215587968475";
-const FOLIO_STORAGE_KEY = "splendorBeautyFolios";
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const form = document.querySelector("#booking-form");
-const siteHeader = document.querySelector(".site-header");
-const currentYear = document.querySelector("#current-year");
-const menuToggle = document.querySelector(".menu-toggle");
-const siteNav = document.querySelector(".site-nav");
-const dateInput = document.querySelector("#date");
-const timeSelect = document.querySelector("#time");
-const servicePlaceSelect = document.querySelector("#servicePlace");
-const addressRow = document.querySelector("#address-row");
-const addressInput = document.querySelector("#address");
-const treatmentFieldset = document.querySelector(".treatment-fieldset");
-const galleryTriggers = Array.from(document.querySelectorAll(".gallery-trigger"));
-const lightbox = document.querySelector("#gallery-lightbox");
-const lightboxImage = document.querySelector(".lightbox-image");
-const lightboxClose = document.querySelector(".lightbox-close");
-const lightboxPrev = document.querySelector(".lightbox-prev");
-const lightboxNext = document.querySelector(".lightbox-next");
-const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-let currentGalleryIndex = 0;
-let previousGalleryFocus = null;
-
-function pad(value) {
-  return String(value).padStart(2, "0");
+function whatsappUrl(message) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-function getStoredFolios() {
-  try {
-    return JSON.parse(localStorage.getItem(FOLIO_STORAGE_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveStoredFolios(folios) {
-  try {
-    localStorage.setItem(FOLIO_STORAGE_KEY, JSON.stringify(folios.slice(-300)));
-  } catch {
-    // El folio sigue siendo único por fecha precisa y UUID aunque no se pueda guardar localmente.
-  }
-}
-
-function createFolioCandidate() {
-  const now = new Date();
-  const datePart = [
-    now.getFullYear(),
-    pad(now.getMonth() + 1),
-    pad(now.getDate()),
-    pad(now.getHours()),
-    pad(now.getMinutes()),
-    pad(now.getSeconds()),
-    String(now.getMilliseconds()).padStart(3, "0")
-  ].join("");
-  const idPart = globalThis.crypto?.randomUUID
-    ? globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()
-    : `${Math.random().toString(36).slice(2, 8)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
-
-  return `SB-${datePart}-${idPart}`;
-}
-
-function createUniqueFolio() {
-  const storedFolios = getStoredFolios();
-  let folio = createFolioCandidate();
-
-  while (storedFolios.includes(folio)) {
-    folio = createFolioCandidate();
-  }
-
-  saveStoredFolios([...storedFolios, folio]);
-  return folio;
-}
-
-function setMinDate() {
-  if (!dateInput) return;
-  const now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  dateInput.min = today;
-}
-
-function formatTimeLabel(hour, minute) {
-  const period = hour < 12 ? "a. m." : "p. m.";
-  const displayHour = hour % 12 || 12;
-  return `${displayHour}:${pad(minute)} ${period}`;
-}
-
-function populateTimeOptions() {
-  if (!timeSelect || timeSelect.tagName !== "SELECT" || timeSelect.dataset.populated) return;
-
-  for (let hour = 9; hour <= 21; hour += 1) {
-    for (const minute of [0, 30]) {
-      if (hour === 21 && minute === 30) continue;
-
-      const label = formatTimeLabel(hour, minute);
-      const option = document.createElement("option");
-      option.value = label;
-      option.textContent = label;
-      timeSelect.append(option);
-    }
-  }
-
-  timeSelect.dataset.populated = "true";
-}
-
-function updateAddressField() {
-  if (!servicePlaceSelect || !addressRow || !addressInput) return;
-
-  const needsAddress = servicePlaceSelect.value === "A domicilio";
-  addressRow.hidden = !needsAddress;
-  addressInput.required = needsAddress;
-
-  if (!needsAddress) {
-    addressInput.value = "";
-  }
-}
-
-function initHeaderScroll() {
-  if (!siteHeader) return;
-
-  let ticking = false;
-  const updateHeader = () => {
-    siteHeader.classList.toggle("is-scrolled", window.scrollY > 10);
-    ticking = false;
+function initHeader() {
+  const header = $(".site-header");
+  const toggle = $(".menu-toggle");
+  const nav = $(".site-nav");
+  if (!header || !toggle || !nav) return;
+  const close = () => {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Abrir menú");
+    nav.classList.remove("is-open");
+    document.body.classList.remove("menu-open");
   };
-
-  updateHeader();
-  window.addEventListener("scroll", () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(updateHeader);
-  }, { passive: true });
+  toggle.addEventListener("click", () => {
+    const opening = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(opening));
+    toggle.setAttribute("aria-label", opening ? "Cerrar menú" : "Abrir menú");
+    nav.classList.toggle("is-open", opening);
+    document.body.classList.toggle("menu-open", opening);
+  });
+  $$("a", nav).forEach((link) => link.addEventListener("click", close));
+  addEventListener("keydown", (event) => event.key === "Escape" && close());
+  const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 8);
+  onScroll();
+  addEventListener("scroll", onScroll, { passive: true });
 }
 
-function getSelectedTreatments() {
-  return Array.from(document.querySelectorAll('input[name="treatments"]:checked'))
-    .map((input) => input.value);
-}
-
-function getBookingUrl(treatment) {
-  const url = new URL("reservacion.html", window.location.href);
-  if (treatment) {
-    url.searchParams.set("tratamiento", treatment);
-  }
-  return url.pathname.split("/").pop() + url.search;
-}
-
-function selectTreatment(treatment) {
-  const checkbox = Array.from(document.querySelectorAll('input[name="treatments"]'))
-    .find((input) => input.value === treatment);
-
-  if (checkbox) {
-    checkbox.checked = true;
-    document.querySelector("#reservacion, .booking")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => document.querySelector("#fullName")?.focus(), 450);
+function initReveal() {
+  const elements = $$(".reveal");
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    elements.forEach((element) => element.classList.add("is-visible"));
     return;
   }
-
-  window.location.href = getBookingUrl(treatment);
-}
-
-function applyTreatmentFromUrl() {
-  if (!form) return;
-
-  const params = new URLSearchParams(window.location.search);
-  const selectedTreatment = params.get("tratamiento");
-  if (!selectedTreatment) return;
-
-  const checkbox = Array.from(document.querySelectorAll('input[name="treatments"]'))
-    .find((input) => input.value === selectedTreatment);
-
-  if (checkbox) {
-    checkbox.checked = true;
-  }
-}
-
-function buildWhatsAppMessage(data) {
-  const treatments = data.treatments.map((item) => `- ${item}`).join("\n");
-  const serviceLines = [`Servicio: ${data.servicePlace}`];
-
-  if (data.servicePlace === "A domicilio") {
-    serviceLines.push(`Dirección: ${data.address}`);
-  }
-
-  return [
-    "Hola, Splendor Beauty. Quiero agendar una valoración.",
-    "",
-    `Folio: ${data.folio}`,
-    `Nombre completo: ${data.fullName}`,
-    `Edad: ${data.age}`,
-    `Sexo: ${data.gender}`,
-    `Teléfono: ${data.phone}`,
-    ...serviceLines,
-    `Día deseado: ${data.date}`,
-    `Horario preferido: ${data.time || "Por confirmar"}`,
-    "",
-    "Tratamiento(s):",
-    treatments,
-    "",
-    `Comentario: ${data.comments || "Sin comentarios"}`,
-    "",
-    "Entiendo que se requiere valoración previa y que los resultados pueden variar según cada persona."
-  ].join("\n");
-}
-
-function handleBookingSubmit(event) {
-  event.preventDefault();
-  updateAddressField();
-
-  const treatments = getSelectedTreatments();
-  if (!treatments.length) {
-    treatmentFieldset?.classList.add("has-error");
-    alert("Selecciona al menos un tratamiento para enviar tu solicitud.");
-    return;
-  }
-
-  if (!form.checkValidity()) {
-    form.reportValidity();
-    return;
-  }
-
-  const formData = new FormData(form);
-  const data = {
-    folio: createUniqueFolio(),
-    fullName: formData.get("fullName").trim(),
-    age: formData.get("age"),
-    gender: formData.get("gender"),
-    phone: formData.get("phone").trim(),
-    servicePlace: formData.get("servicePlace"),
-    address: formData.get("address")?.trim() || "",
-    date: formData.get("date"),
-    time: formData.get("time"),
-    comments: formData.get("comments").trim(),
-    treatments
-  };
-
-  const message = encodeURIComponent(buildWhatsAppMessage(data));
-  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
-  showSubmitFeedback();
-  window.open(url, "_blank", "noopener");
-}
-
-function showSubmitFeedback() {
-  const submitButton = form?.querySelector('button[type="submit"]');
-  if (!form || !submitButton) return;
-
-  const originalText = submitButton.dataset.originalText || submitButton.textContent;
-  submitButton.dataset.originalText = originalText;
-  form.classList.add("is-sending");
-  submitButton.textContent = "Abriendo WhatsApp...";
-
-  window.setTimeout(() => {
-    form.classList.remove("is-sending");
-    submitButton.textContent = originalText;
-  }, 1300);
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: .08 });
+  elements.forEach((element) => observer.observe(element));
 }
 
 function initFaq() {
-  document.querySelectorAll(".faq-item button").forEach((button) => {
+  $$(".faq-item > button").forEach((button, index) => {
+    const answer = button.nextElementSibling;
+    if (!answer) return;
+    const answerId = answer.id || `faq-answer-${index + 1}`;
+    answer.id = answerId;
+    button.setAttribute("aria-controls", answerId);
     button.addEventListener("click", () => {
-      const item = button.closest(".faq-item");
-      const answer = item.querySelector(".faq-answer");
       const expanded = button.getAttribute("aria-expanded") === "true";
-
       button.setAttribute("aria-expanded", String(!expanded));
-      answer.style.maxHeight = expanded ? null : `${answer.scrollHeight}px`;
+      answer.style.maxHeight = expanded ? "0px" : `${answer.scrollHeight}px`;
     });
   });
 }
 
-function initMenu() {
-  if (!menuToggle || !siteNav) return;
-
-  menuToggle.addEventListener("click", () => {
-    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
-    menuToggle.setAttribute("aria-expanded", String(!isOpen));
-    siteNav.classList.toggle("is-open", !isOpen);
-    document.body.classList.toggle("menu-open", !isOpen);
-  });
-
-  siteNav.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      menuToggle.setAttribute("aria-expanded", "false");
-      siteNav.classList.remove("is-open");
-      document.body.classList.remove("menu-open");
-    });
-  });
+const gallery = { triggers: [], index: 0, previousFocus: null };
+function showLightboxImage(index) {
+  const trigger = gallery.triggers[index];
+  const source = $("img", trigger);
+  const image = $(".lightbox-image");
+  const caption = $(".lightbox-caption");
+  if (!source || !image) return;
+  gallery.index = index;
+  image.src = source.currentSrc || source.src;
+  image.alt = source.alt;
+  if (caption) caption.textContent = trigger.dataset.name || source.alt;
 }
-
-function initRevealAnimations() {
-  const items = document.querySelectorAll(".reveal");
-
-  if (reducedMotionQuery.matches || !("IntersectionObserver" in window)) {
-    items.forEach((item) => item.classList.add("is-visible"));
-    return;
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-
-  items.forEach((item) => {
-    const parent = item.parentElement;
-    if (parent?.matches(".benefits-grid, .cards-grid, .faq-list")) {
-      const siblings = Array.from(parent.querySelectorAll(".reveal"));
-      const siblingIndex = siblings.indexOf(item);
-      item.style.setProperty("--reveal-delay", `${Math.min(siblingIndex, 6) * 70}ms`);
-    }
-
-    observer.observe(item);
-  });
-}
-
-function initTiltCards() {
-  const canTilt = window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reducedMotionQuery.matches;
-  if (!canTilt) return;
-
-  document.querySelectorAll(".preview-card, .benefit-card, .service-card, .package-card").forEach((card) => {
-    card.classList.add("tilt-card");
-
-    card.addEventListener("pointermove", (event) => {
-      const rect = card.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      const rotateX = (-y * 4).toFixed(2);
-      const rotateY = (x * 4).toFixed(2);
-
-      card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px)`;
-    });
-
-    card.addEventListener("pointerleave", () => {
-      card.style.transform = "";
-    });
-  });
-}
-
-function initFormValidation() {
-  if (!form) return;
-
-  form.addEventListener("invalid", (event) => {
-    event.target.closest(".form-row")?.classList.add("has-error");
-  }, true);
-
-  form.addEventListener("input", (event) => {
-    if (event.target.checkValidity?.()) {
-      event.target.closest(".form-row")?.classList.remove("has-error");
-    }
-  });
-
-  form.addEventListener("change", (event) => {
-    if (event.target.checkValidity?.()) {
-      event.target.closest(".form-row")?.classList.remove("has-error");
-    }
-
-    if (event.target.name === "treatments" && getSelectedTreatments().length) {
-      treatmentFieldset?.classList.remove("has-error");
-    }
-  });
-}
-
-function initTreatmentButtons() {
-  document.querySelectorAll(".js-select-treatment").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectTreatment(button.dataset.treatment);
-    });
-  });
-}
-
-function showGalleryImage(index) {
-  const trigger = galleryTriggers[index];
-  const image = trigger?.querySelector("img");
-  if (!image || !lightboxImage) return;
-
-  currentGalleryIndex = index;
-  lightboxImage.src = image.currentSrc || image.src;
-  lightboxImage.alt = image.alt;
-}
-
-function openLightbox(index) {
-  if (!lightbox || !lightboxImage) return;
-
-  previousGalleryFocus = document.activeElement;
-  showGalleryImage(index);
-  lightbox.hidden = false;
-  document.body.classList.add("lightbox-open");
-  lightboxClose?.focus();
-}
-
 function closeLightbox() {
-  if (!lightbox || !lightboxImage) return;
-
-  lightbox.hidden = true;
-  lightboxImage.removeAttribute("src");
-  lightboxImage.alt = "";
+  const modal = $(".lightbox");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
   document.body.classList.remove("lightbox-open");
-
-  if (previousGalleryFocus instanceof HTMLElement) {
-    previousGalleryFocus.focus();
-  }
+  $(".lightbox-image")?.removeAttribute("src");
+  gallery.previousFocus?.focus?.();
 }
-
 function moveLightbox(direction) {
-  if (!galleryTriggers.length) return;
-  const nextIndex = (currentGalleryIndex + direction + galleryTriggers.length) % galleryTriggers.length;
-  showGalleryImage(nextIndex);
+  if (!gallery.triggers.length) return;
+  showLightboxImage((gallery.index + direction + gallery.triggers.length) % gallery.triggers.length);
 }
-
 function initLightbox() {
-  if (!galleryTriggers.length || !lightbox) return;
-
-  galleryTriggers.forEach((trigger, index) => {
-    trigger.addEventListener("click", () => openLightbox(index));
-  });
-
-  lightboxClose?.addEventListener("click", closeLightbox);
-  lightboxPrev?.addEventListener("click", () => moveLightbox(-1));
-  lightboxNext?.addEventListener("click", () => moveLightbox(1));
-
-  lightbox.addEventListener("click", (event) => {
-    if (event.target === lightbox) {
-      closeLightbox();
-    }
-  });
-
+  gallery.triggers = $$(".gallery-trigger");
+  const modal = $(".lightbox");
+  if (!gallery.triggers.length || !modal) return;
+  gallery.triggers.forEach((trigger, index) => trigger.addEventListener("click", () => {
+    gallery.previousFocus = document.activeElement;
+    showLightboxImage(index);
+    modal.hidden = false;
+    document.body.classList.add("lightbox-open");
+    $(".lightbox-close", modal)?.focus();
+  }));
+  $(".lightbox-close", modal)?.addEventListener("click", closeLightbox);
+  $(".lightbox-prev", modal)?.addEventListener("click", () => moveLightbox(-1));
+  $(".lightbox-next", modal)?.addEventListener("click", () => moveLightbox(1));
+  modal.addEventListener("click", (event) => event.target === modal && closeLightbox());
   document.addEventListener("keydown", (event) => {
-    if (lightbox.hidden) return;
-
-    if (event.key === "Escape") {
-      closeLightbox();
-    }
-
-    if (event.key === "ArrowLeft") {
-      moveLightbox(-1);
-    }
-
-    if (event.key === "ArrowRight") {
-      moveLightbox(1);
+    if (modal.hidden) return;
+    if (event.key === "Escape") closeLightbox();
+    if (event.key === "ArrowLeft") moveLightbox(-1);
+    if (event.key === "ArrowRight") moveLightbox(1);
+    if (event.key === "Tab") {
+      const controls = $$("button", modal).filter((item) => !item.disabled);
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
   });
 }
 
-if (currentYear) {
-  currentYear.textContent = new Date().getFullYear();
+function initTreatmentLinks() {
+  $$(".js-select-treatment").forEach((control) => control.addEventListener("click", () => {
+    const url = new URL("reservacion.html", location.href);
+    url.searchParams.set("tratamiento", control.dataset.treatment);
+    location.href = `${url.pathname.split("/").pop()}${url.search}`;
+  }));
 }
 
-setMinDate();
-populateTimeOptions();
-updateAddressField();
-applyTreatmentFromUrl();
-initHeaderScroll();
-initMenu();
-initFaq();
-initRevealAnimations();
-initTreatmentButtons();
-initTiltCards();
-initFormValidation();
-initLightbox();
+function initBooking() {
+  const form = $("#booking-form");
+  const date = $("#date");
+  const treatment = $("#treatment");
+  if (date) date.min = new Date().toISOString().split("T")[0];
+  if (treatment) {
+    const value = new URLSearchParams(location.search).get("tratamiento");
+    if (value && [...treatment.options].some((option) => option.value === value)) treatment.value = value;
+  }
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.checkValidity()) return form.reportValidity();
+    const data = new FormData(form);
+    const message = [
+      "Hola Splendor Beauty 👋", "",
+      `Mi nombre es ${data.get("fullName").trim()}.`, "",
+      "Me interesa:", data.get("treatment"), "",
+      "Quiero mejorar:", data.get("goal").trim(), "",
+      "Modalidad:", data.get("servicePlace"), "",
+      "Día preferido:", data.get("date"), "",
+      data.get("comments")?.trim() ? `Comentarios:\n${data.get("comments").trim()}\n` : "",
+      "¿Podrían ayudarme con una valoración?"
+    ].filter((line) => line !== "").join("\n");
+    open(whatsappUrl(message), "_blank", "noopener,noreferrer");
+  });
+}
 
-form?.addEventListener("submit", handleBookingSubmit);
-servicePlaceSelect?.addEventListener("change", updateAddressField);
+function initProducts() {
+  const grid = $("#products-grid");
+  if (!grid || !Array.isArray(window.SPLENDOR_PRODUCTS) || !window.SPLENDOR_PRODUCTS.length) return;
+  $("#products-empty")?.remove();
+  grid.hidden = false;
+  const fragment = document.createDocumentFragment();
+  window.SPLENDOR_PRODUCTS.forEach((product) => {
+    const card = document.createElement("article");
+    card.className = "product-card reveal is-visible";
+    const consult = whatsappUrl(`Hola Splendor Beauty 👋\n\nMe interesa este producto:\n\n${product.name}\n\n¿Podrían darme más información?`);
+    card.innerHTML = `<button class="gallery-trigger" type="button" data-name="${escapeHtml(product.name)}" aria-label="Ampliar ${escapeHtml(product.name)}"><span class="product-image-wrap"><img src="${encodeURI(product.image)}" alt="${escapeHtml(product.name)}" width="800" height="1000" loading="lazy"></span></button><h3>${escapeHtml(product.name)}</h3>${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}${product.price ? `<p class="product-price">${escapeHtml(product.price)}</p>` : ""}<div class="product-actions"><a class="text-link" href="${consult}" target="_blank" rel="noopener">Consultar producto →</a></div>`;
+    fragment.append(card);
+  });
+  grid.append(fragment);
+  initLightbox();
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char]));
+}
+
+$("#current-year") && $$("#current-year").forEach((item) => item.textContent = new Date().getFullYear());
+initHeader();
+initReveal();
+initFaq();
+initTreatmentLinks();
+initBooking();
+initProducts();
+if (!$("#products-grid")) initLightbox();

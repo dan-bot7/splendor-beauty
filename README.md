@@ -1,49 +1,42 @@
 # Splendor Beauty
 
-Sitio web estatico para Splendor Beauty, creado con HTML, CSS y JavaScript separados.
+Sitio estático para Splendor Beauty, construido con HTML, CSS y JavaScript nativo. No requiere framework ni dependencias de producción.
 
-## Sitio publicado
+## Desarrollo y validación
 
-Produccion en Vercel:
+```bash
+npm run build
+npm run check
+```
 
-https://splendor-beauty.vercel.app
+El build genera `js/products-data.js` a partir de las fotografías disponibles en el directorio de productos.
+
+## Agregar un producto
+
+1. Optimiza la fotografía. Se recomienda WebP o AVIF, encuadre vertical 4:5 y un peso razonable para web.
+2. Guárdala en `public/images/productos/`.
+3. Usa un nombre descriptivo, por ejemplo `serum-vitamina-c.webp`.
+4. Ejecuta `npm run build` para comprobar el catálogo localmente.
+5. Haz commit y push.
+6. Durante el deploy, el build detectará la imagen y el producto aparecerá automáticamente en `/productos`.
+
+El nombre visible se obtiene del archivo: `protector-solar-facial.webp` se convierte en `Protector Solar Facial`. No hace falta editar HTML ni JavaScript. Se aceptan `.avif`, `.webp`, `.jpg`, `.jpeg` y `.png`.
+
+Mientras la carpeta no tenga imágenes, la página de productos muestra un estado vacío terminado y un acceso a WhatsApp.
 
 ## Estructura
 
-- `index.html`: pagina de inicio.
-- `tratamientos.html`: tratamientos corporales y faciales.
-- `paquetes.html`: paquetes sugeridos.
-- `antes-despues.html`: galeria de resultados.
-- `preguntas-frecuentes.html`: preguntas frecuentes.
-- `contacto.html`: contacto, horarios y mapa.
-- `reservacion.html`: formulario que prepara el mensaje de WhatsApp.
-- `css/styles.css`: estilos del sitio.
-- `js/main.js`: menu movil, animaciones, FAQ, seleccion de tratamientos y mensaje de WhatsApp.
-- `assets/images/`: imagenes del sitio.
+- `index.html`: inicio.
+- `tratamientos.html`: tratamientos faciales y corporales.
+- `productos.html`: catálogo generado y estado vacío.
+- `paquetes.html`: paquetes actuales.
+- `antes-despues.html`: resultados reales.
+- `preguntas-frecuentes.html`: acordeón accesible.
+- `contacto.html`: ubicación, horarios y modalidades.
+- `reservacion.html`: formulario corto que prepara un mensaje de WhatsApp.
+- `scripts/generate-products.mjs`: detección de productos durante el build.
+- `css/styles.css` y `js/main.js`: sistema visual e interacciones.
 
-## Deploy en Vercel
+## Deploy
 
-El proyecto esta preparado como sitio estatico.
-
-Configuracion recomendada en Vercel:
-
-- Framework Preset: `Other`
-- Root Directory: raiz del proyecto
-- Build Command: vacio
-- Output Directory: `.`
-- Install Command: vacio
-
-Tambien se puede subir con Vercel CLI:
-
-```bash
-vercel
-vercel --prod
-```
-
-`vercel.json` activa URLs limpias, evita slash final y agrega headers basicos.
-
-## Nota sobre folios
-
-El folio no se muestra al cliente. Se genera al enviar el formulario y se agrega solo al mensaje de WhatsApp.
-
-Para garantizar folios unicos de forma centralizada entre todos los usuarios, se necesitara un backend con base de datos. Ver `NOTAS_DESPLIEGUE.md`.
+Vercel ejecuta `npm run build` y sirve la raíz como sitio estático con URLs limpias.

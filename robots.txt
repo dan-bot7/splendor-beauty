@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://splendor-beauty.com/sitemap.xml

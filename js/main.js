@@ -177,7 +177,7 @@ async function initProducts() {
   products.forEach((product) => {
     const card = document.createElement("article");
     card.className = "product-card reveal is-visible";
-    const consult = whatsappUrl(`Hola Splendor Beauty 👋\n\nMe interesa este producto:\n\n${product.name}\n\n¿Podrían darme más información?`);
+    const consult = whatsappUrl(`Hola Splendor Beauty\n\nMe interesa este producto:\n\n${product.name}\n\n¿Podrían darme más información?`);
     card.innerHTML = `<button class="gallery-trigger" type="button" data-name="${escapeHtml(product.name)}" aria-label="Ampliar ${escapeHtml(product.name)}"><span class="product-image-wrap"><img src="${encodeURI(product.image)}" alt="${escapeHtml(product.name)}" width="800" height="1000" loading="lazy"></span></button><h3>${escapeHtml(product.name)}</h3>${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}${product.price ? `<p class="product-price">${escapeHtml(product.price)}</p>` : ""}<div class="product-actions"><a class="text-link" href="${consult}" target="_blank" rel="noopener">Consultar producto →</a></div>`;
     fragment.append(card);
   });

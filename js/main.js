@@ -91,13 +91,20 @@ function initLightbox() {
   gallery.triggers = $$(".gallery-trigger");
   const modal = $(".lightbox");
   if (!gallery.triggers.length || !modal) return;
-  gallery.triggers.forEach((trigger, index) => trigger.addEventListener("click", () => {
-    gallery.previousFocus = document.activeElement;
-    showLightboxImage(index);
-    modal.hidden = false;
-    document.body.classList.add("lightbox-open");
-    $(".lightbox-close", modal)?.focus();
-  }));
+  gallery.triggers.forEach((trigger) => {
+    if (trigger.dataset.lightboxBound) return;
+    trigger.dataset.lightboxBound = "true";
+    trigger.addEventListener("click", () => {
+      gallery.previousFocus = document.activeElement;
+      gallery.triggers = $$(".gallery-trigger");
+      showLightboxImage(gallery.triggers.indexOf(trigger));
+      modal.hidden = false;
+      document.body.classList.add("lightbox-open");
+      $(".lightbox-close", modal)?.focus();
+    });
+  });
+  if (modal.dataset.lightboxBound) return;
+  modal.dataset.lightboxBound = "true";
   $(".lightbox-close", modal)?.addEventListener("click", closeLightbox);
   $(".lightbox-prev", modal)?.addEventListener("click", () => moveLightbox(-1));
   $(".lightbox-next", modal)?.addEventListener("click", () => moveLightbox(1));
@@ -152,13 +159,22 @@ function initBooking() {
   });
 }
 
-function initProducts() {
+async function initProducts() {
   const grid = $("#products-grid");
-  if (!grid || !Array.isArray(window.SPLENDOR_PRODUCTS) || !window.SPLENDOR_PRODUCTS.length) return;
+  if (!grid) return;
+  let products = [];
+  try {
+    const response = await fetch("/api/content/products", { headers: { Accept: "application/json" } });
+    if (response.ok) products = (await response.json()).products || [];
+  } catch {
+    // El catálogo generado durante build permanece como respaldo si la API no está disponible.
+  }
+  if (!products.length && Array.isArray(window.SPLENDOR_PRODUCTS)) products = window.SPLENDOR_PRODUCTS;
+  if (!products.length) return;
   $("#products-empty")?.remove();
   grid.hidden = false;
   const fragment = document.createDocumentFragment();
-  window.SPLENDOR_PRODUCTS.forEach((product) => {
+  products.forEach((product) => {
     const card = document.createElement("article");
     card.className = "product-card reveal is-visible";
     const consult = whatsappUrl(`Hola Splendor Beauty 👋\n\nMe interesa este producto:\n\n${product.name}\n\n¿Podrían darme más información?`);
@@ -166,6 +182,41 @@ function initProducts() {
     fragment.append(card);
   });
   grid.append(fragment);
+  initLightbox();
+}
+
+async function initHomeProducts() {
+  const grid = $("#home-products-grid");
+  if (!grid) return;
+  let products = [];
+  try {
+    const response = await fetch("/api/content/products", { headers: { Accept: "application/json" } });
+    if (response.ok) products = (await response.json()).products || [];
+  } catch {
+    return;
+  }
+  if (!products.length) return;
+  $("#home-products-empty")?.remove();
+  grid.hidden = false;
+  grid.innerHTML = products.slice(0, 4).map((product) => `<article class="product-card"><button class="gallery-trigger" type="button" data-name="${escapeHtml(product.name)}" aria-label="Ampliar ${escapeHtml(product.name)}"><span class="product-image-wrap"><img src="${encodeURI(product.image)}" alt="${escapeHtml(product.name)}" width="800" height="1000" loading="lazy"></span></button><h3>${escapeHtml(product.name)}</h3>${product.price ? `<p class="product-price">${escapeHtml(product.price)}</p>` : ""}<a class="text-link" href="productos.html">Ver producto →</a></article>`).join("");
+  $("#home-products-link").hidden = false;
+  initLightbox();
+}
+
+async function initManagedResults() {
+  const section = $("#managed-results-section");
+  const grid = $("#managed-results");
+  if (!section || !grid) return;
+  let results = [];
+  try {
+    const response = await fetch("/api/content/results", { headers: { Accept: "application/json" } });
+    if (response.ok) results = (await response.json()).results || [];
+  } catch {
+    return;
+  }
+  if (!results.length) return;
+  grid.innerHTML = results.map((result) => `<article class="before-after-result"><div class="before-after-pair"><button class="gallery-trigger" type="button" data-name="${escapeHtml(result.title || result.treatment || "Antes")}" aria-label="Ampliar imagen Antes"><span>Antes</span><img src="${encodeURI(result.beforeUrl)}" alt="Antes: ${escapeHtml(result.title || result.treatment || "resultado estético")}" width="800" height="1000" loading="lazy"></button><button class="gallery-trigger" type="button" data-name="${escapeHtml(result.title || result.treatment || "Después")}" aria-label="Ampliar imagen Después"><span>Después</span><img src="${encodeURI(result.afterUrl)}" alt="Después: ${escapeHtml(result.title || result.treatment || "resultado estético")}" width="800" height="1000" loading="lazy"></button></div>${result.title || result.treatment ? `<h3>${escapeHtml(result.title || result.treatment)}</h3>` : ""}${result.description ? `<p>${escapeHtml(result.description)}</p>` : ""}</article>`).join("");
+  section.hidden = false;
   initLightbox();
 }
 
@@ -180,4 +231,6 @@ initFaq();
 initTreatmentLinks();
 initBooking();
 initProducts();
+initHomeProducts();
+initManagedResults();
 if (!$("#products-grid")) initLightbox();

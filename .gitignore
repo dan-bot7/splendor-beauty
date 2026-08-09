@@ -1,9 +1,14 @@
 .vercel/
 node_modules/
 .env
-.env.*
+.env.local
+.env.production
+.env.*.local
 *.log
 Thumbs.db
 desktop.ini
 
 .vercel
+
+.env*
+!.env.example

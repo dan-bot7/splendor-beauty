@@ -4,8 +4,9 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/admin", "destination": "/api/pages/admin?view=login" },
-    { "source": "/admin/:view", "destination": "/api/pages/admin?view=:view" }
+    { "source": "/admin", "destination": "/api/router?route=pages/admin&view=login" },
+    { "source": "/admin/:view", "destination": "/api/router?route=pages/admin&view=:view" },
+    { "source": "/api/:route*", "destination": "/api/router?route=:route*" }
   ],
   "headers": [
     {

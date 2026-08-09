@@ -18,7 +18,7 @@ for (const name of ["ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "SESSION_SECRET", "
 const sitemap = await readFile(join(root, "sitemap.xml"), "utf8");
 if (/\/admin/i.test(sitemap)) fail("sitemap.xml: el panel administrativo no debe indexarse");
 
-const adminTemplate = await readFile(join(root, "api", "_lib", "admin-page.js"), "utf8");
+const adminTemplate = await readFile(join(root, "server", "_lib", "admin-page.js"), "utf8");
 if (!/noindex,nofollow,noarchive/.test(adminTemplate)) fail("Panel administrativo: falta noindex");
 
 const browserFiles = [

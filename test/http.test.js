@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertSameOrigin, cleanText, safeImageUrl } from "../api/_lib/http.js";
+import { assertSameOrigin, cleanText, safeImageUrl } from "../server/_lib/http.js";
 
 test("valida origen de mutaciones", () => {
   assert.doesNotThrow(() => assertSameOrigin({ headers: { origin: "https://example.com", host: "example.com", "x-forwarded-proto": "https" } }));

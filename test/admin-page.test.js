@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderAdminPage } from "../api/_lib/admin-page.js";
+import { renderAdminPage } from "../server/_lib/admin-page.js";
 
 test("todas las páginas administrativas incluyen noindex", () => {
   for (const view of ["login", "dashboard", "productos", "resultados", "configuracion"]) {

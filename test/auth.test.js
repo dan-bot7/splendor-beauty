@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
-import { clearSessionCookie, createSessionToken, credentialsMatch, requireSession, sessionCookie, SESSION_TTL_SECONDS, verifySessionToken } from "../api/_lib/auth.js";
+import { clearSessionCookie, createSessionToken, credentialsMatch, requireSession, sessionCookie, SESSION_TTL_SECONDS, verifySessionToken } from "../server/_lib/auth.js";
 
 test("bcrypt valida la contraseña correcta y rechaza una incorrecta", async () => {
   const hash = await bcrypt.hash("example-password", 10);

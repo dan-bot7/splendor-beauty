@@ -1,4 +1,4 @@
-import { ensureSchema, closeDb } from "../api/_lib/db.js";
+import { ensureSchema, closeDb } from "../server/_lib/db.js";
 
 try {
   await ensureSchema();
